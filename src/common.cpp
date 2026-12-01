@@ -126,12 +126,9 @@ void reloadTranslations(QTranslator *translator, QTranslator *appTranslator, con
     qApp->installTranslator(appTranslator);
 
 // Load application specific translation strings
-#if defined(Q_OS_UNIX)
+#if defined(Q_OS_UNIX) || defined(Q_OS_WIN)
     translator->load("antimicrox_" + language,
                      QApplication::applicationDirPath().append("/../share/antimicrox/translations"));
-#elif defined(Q_OS_WIN)
-    translator->load("antimicrox_" + language,
-                     QApplication::applicationDirPath().append("\\share\\antimicrox\\translations"));
 #endif
 
     qApp->installTranslator(translator);
