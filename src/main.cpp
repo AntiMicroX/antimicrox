@@ -418,7 +418,7 @@ int main(int argc, char *argv[])
 
     installSignalHandlers();
 
-    QString transPath = QLibraryInfo::location(QLibraryInfo::TranslationsPath);
+    QString transPath = QLibraryInfo::path(QLibraryInfo::TranslationsPath);
 
     if (QDir(transPath).entryInfoList(QDir::NoDotAndDotDot | QDir::AllEntries).count() == 0)
     {
