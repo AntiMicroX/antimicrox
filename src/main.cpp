@@ -420,29 +420,39 @@ int main(int argc, char *argv[])
 
     QString transPath = QLibraryInfo::path(QLibraryInfo::TranslationsPath);
 
+    bool qtTransLoaded = false;
     if (QDir(transPath).entryInfoList(QDir::NoDotAndDotDot | QDir::AllEntries).count() == 0)
     {
-        qtTranslator.load(QString("qt_").append(targetLang), "/app/share/antimicrox/translations");
+        qtTransLoaded = qtTranslator.load(QString("qt_").append(targetLang), "/app/share/antimicrox/translations");
     } else
     {
-        qtTranslator.load(QString("qt_").append(targetLang), transPath);
+        qtTransLoaded = qtTranslator.load(QString("qt_").append(targetLang), transPath);
     }
 
+    if (qtTransLoaded)
+    {
+        antimicrox.installTranslator(&qtTranslator);
+    }
 #endif
-    antimicrox.installTranslator(&qtTranslator);
 
     QTranslator myappTranslator;
 
+    bool appTransLoaded = false;
     if (QDir("/app/share/antimicrox").entryInfoList(QDir::NoDotAndDotDot | QDir::AllEntries).count() > 0)
     {
-        myappTranslator.load(QString("antimicrox_").append(targetLang), "/app/share/antimicrox/translations");
+        appTransLoaded =
+            myappTranslator.load(QString("antimicrox_").append(targetLang), "/app/share/antimicrox/translations");
     } else
     {
-        myappTranslator.load(QString("antimicrox_").append(targetLang),
-                             QApplication::applicationDirPath().append("/../share/antimicrox/translations"));
+        appTransLoaded =
+            myappTranslator.load(QString("antimicrox_").append(targetLang),
+                                 QApplication::applicationDirPath().append("/../share/antimicrox/translations"));
     }
 
-    antimicrox.installTranslator(&myappTranslator);
+    if (appTransLoaded)
+    {
+        antimicrox.installTranslator(&myappTranslator);
+    }
 
     if (cmdutility.shouldListControllers())
     {
