@@ -111,30 +111,40 @@ void reloadTranslations(QTranslator *translator, QTranslator *appTranslator, con
     // Remove old Qt translation strings
     qApp->removeTranslator(appTranslator);
 
+    bool qtTransLoaded = false;
+
 // Load new Qt translation strings
 #if defined(Q_OS_UNIX)
-    translator->load(QString("qt_").append(language), QLibraryInfo::path(QLibraryInfo::TranslationsPath));
+    qtTransLoaded = translator->load(QString("qt_").append(language), QLibraryInfo::path(QLibraryInfo::TranslationsPath));
 #elif defined(Q_OS_WIN)
     #ifdef QT_DEBUG
-    translator->load(QString("qt_").append(language), QLibraryInfo::path(QLibraryInfo::TranslationsPath));
+    qtTransLoaded = translator->load(QString("qt_").append(language), QLibraryInfo::path(QLibraryInfo::TranslationsPath));
     #else
-    translator->load(QString("qt_").append(language),
-                     QApplication::applicationDirPath().append("\\share\\qt\\translations"));
+    qtTransLoaded = translator->load(QString("qt_").append(language),
+                                     QApplication::applicationDirPath().append("\\share\\qt\\translations"));
     #endif
 #endif
 
-    qApp->installTranslator(appTranslator);
+    if (qtTransLoaded)
+    {
+        qApp->installTranslator(appTranslator);
+    }
+
+    bool appTransLoaded = false;
 
 // Load application specific translation strings
 #if defined(Q_OS_UNIX)
-    translator->load("antimicrox_" + language,
-                     QApplication::applicationDirPath().append("/../share/antimicrox/translations"));
+    appTransLoaded = translator->load("antimicrox_" + language,
+                                      QApplication::applicationDirPath().append("/../share/antimicrox/translations"));
 #elif defined(Q_OS_WIN)
-    translator->load("antimicrox_" + language,
-                     QApplication::applicationDirPath().append("\\share\\antimicrox\\translations"));
+    appTransLoaded = translator->load("antimicrox_" + language,
+                                      QApplication::applicationDirPath().append("\\share\\antimicrox\\translations"));
 #endif
 
-    qApp->installTranslator(translator);
+    if (appTransLoaded)
+    {
+        qApp->installTranslator(translator);
+    }
 }
 
 void lockInputDevices() { sdlWaitMutex.lock(); }
