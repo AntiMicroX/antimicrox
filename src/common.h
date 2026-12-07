@@ -155,7 +155,13 @@ extern MouseHelper mouseHelperObj;
 
 QString preferredProfileDir(AntiMicroSettings *settings);
 QStringList parseArgumentsString(const QString &tempString);
-void reloadTranslations(QTranslator *translator, QTranslator *appTranslator, const QString &language);
+/**
+ * @brief Reload base Qt and application translation files.
+ * @param qtTranslator Translator for Qt built-in strings (qt_<language>.qm)
+ * @param appTranslator Translator for AntiMicroX UI strings (antimicrox_<language>.qm)
+ * @param language Language code
+ */
+void reloadTranslations(QTranslator *qtTranslator, QTranslator *appTranslator, const QString &language);
 void lockInputDevices();
 void unlockInputDevices();
 

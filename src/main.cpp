@@ -561,8 +561,8 @@ int main(int argc, char *argv[])
 
     MainWindow *mainWindow = new MainWindow(joysticks, &cmdutility, &settings);
 
-    mainWindow->setAppTranslator(&qtTranslator);
-    mainWindow->setTranslator(&myappTranslator);
+    mainWindow->setQtTranslator(&qtTranslator);
+    mainWindow->setAppTranslator(&myappTranslator);
 
     AppLaunchHelper mainAppHelper(&settings, mainWindow->getGraphicalStatus());
 

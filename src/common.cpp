@@ -99,51 +99,52 @@ QStringList parseArgumentsString(const QString &tempString)
 }
 
 /**
- * @brief Reload main application and base Qt translation files.
- * @param Based Qt translator
- * @param Application translator
- * @param Language code
+ * @brief Reload base Qt and application translation files.
+ * @param qtTranslator Translator for Qt built-in strings (qt_<language>.qm)
+ * @param appTranslator Translator for AntiMicroX UI strings (antimicrox_<language>.qm)
+ * @param language Language code
  */
-void reloadTranslations(QTranslator *translator, QTranslator *appTranslator, const QString &language)
-{ // Remove application specific translation strings
-    qApp->removeTranslator(translator);
-
+void reloadTranslations(QTranslator *qtTranslator, QTranslator *appTranslator, const QString &language)
+{
     // Remove old Qt translation strings
+    qApp->removeTranslator(qtTranslator);
+
+    // Remove application specific translation strings
     qApp->removeTranslator(appTranslator);
 
     bool qtTransLoaded = false;
 
 // Load new Qt translation strings
 #if defined(Q_OS_UNIX)
-    qtTransLoaded = appTranslator->load(QString("qt_").append(language), QLibraryInfo::path(QLibraryInfo::TranslationsPath));
+    qtTransLoaded = qtTranslator->load(QString("qt_").append(language), QLibraryInfo::path(QLibraryInfo::TranslationsPath));
 #elif defined(Q_OS_WIN)
     #ifdef QT_DEBUG
-    qtTransLoaded = appTranslator->load(QString("qt_").append(language), QLibraryInfo::path(QLibraryInfo::TranslationsPath));
+    qtTransLoaded = qtTranslator->load(QString("qt_").append(language), QLibraryInfo::path(QLibraryInfo::TranslationsPath));
     #else
-    qtTransLoaded = appTranslator->load(QString("qt_").append(language),
-                                        QApplication::applicationDirPath().append("\\share\\qt\\translations"));
+    qtTransLoaded = qtTranslator->load(QString("qt_").append(language),
+                                       QApplication::applicationDirPath().append("\\share\\qt\\translations"));
     #endif
 #endif
 
     if (qtTransLoaded)
     {
-        qApp->installTranslator(appTranslator);
+        qApp->installTranslator(qtTranslator);
     }
 
     bool appTransLoaded = false;
 
 // Load application specific translation strings
 #if defined(Q_OS_UNIX)
-    appTransLoaded = translator->load("antimicrox_" + language,
-                                      QApplication::applicationDirPath().append("/../share/antimicrox/translations"));
+    appTransLoaded = appTranslator->load("antimicrox_" + language,
+                                         QApplication::applicationDirPath().append("/../share/antimicrox/translations"));
 #elif defined(Q_OS_WIN)
-    appTransLoaded = translator->load("antimicrox_" + language,
-                                      QApplication::applicationDirPath().append("\\share\\antimicrox\\translations"));
+    appTransLoaded = appTranslator->load("antimicrox_" + language,
+                                         QApplication::applicationDirPath().append("\\share\\antimicrox\\translations"));
 #endif
 
     if (appTransLoaded)
     {
-        qApp->installTranslator(translator);
+        qApp->installTranslator(appTranslator);
     }
 }
 

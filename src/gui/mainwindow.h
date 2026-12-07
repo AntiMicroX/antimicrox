@@ -61,8 +61,10 @@ class MainWindow : public QMainWindow
 
     bool getGraphicalStatus();
 
-    void setTranslator(QTranslator *translator);
+    /// Sets the translator for Qt built-in strings (qt_<language>.qm).
+    void setQtTranslator(QTranslator *translator);
 
+    /// Sets the translator for AntiMicroX UI strings (antimicrox_<language>.qm).
     void setAppTranslator(QTranslator *translator);
 
     QMap<int, QList<QAction *>> const &getProfileActions();
@@ -153,8 +155,8 @@ class MainWindow : public QMainWindow
     AboutDialog *aboutDialog;
     CommandLineUtility *m_cmdutility;
     AntiMicroSettings *m_settings;
-    QTranslator *m_translator;
-    QTranslator *m_appTranslator;
+    QTranslator *m_qtTranslator;  ///< Translator for Qt built-in strings (qt_<language>.qm).
+    QTranslator *m_appTranslator; ///< Translator for AntiMicroX UI strings (antimicrox_<language>.qm).
     AutoProfileWatcher *appWatcher;
 
     QAction *hideAction;
