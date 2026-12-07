@@ -115,13 +115,13 @@ void reloadTranslations(QTranslator *translator, QTranslator *appTranslator, con
 
 // Load new Qt translation strings
 #if defined(Q_OS_UNIX)
-    qtTransLoaded = translator->load(QString("qt_").append(language), QLibraryInfo::path(QLibraryInfo::TranslationsPath));
+    qtTransLoaded = appTranslator->load(QString("qt_").append(language), QLibraryInfo::path(QLibraryInfo::TranslationsPath));
 #elif defined(Q_OS_WIN)
     #ifdef QT_DEBUG
-    qtTransLoaded = translator->load(QString("qt_").append(language), QLibraryInfo::path(QLibraryInfo::TranslationsPath));
+    qtTransLoaded = appTranslator->load(QString("qt_").append(language), QLibraryInfo::path(QLibraryInfo::TranslationsPath));
     #else
-    qtTransLoaded = translator->load(QString("qt_").append(language),
-                                     QApplication::applicationDirPath().append("\\share\\qt\\translations"));
+    qtTransLoaded = appTranslator->load(QString("qt_").append(language),
+                                        QApplication::applicationDirPath().append("\\share\\qt\\translations"));
     #endif
 #endif
 
