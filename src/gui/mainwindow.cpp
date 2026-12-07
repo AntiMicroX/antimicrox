@@ -94,7 +94,7 @@ MainWindow::MainWindow(QMap<SDL_JoystickID, InputDevice *> *joysticks, CommandLi
     setWindowIcon(PadderCommon::loadIcon("antimicrox", ":/images/antimicrox.png"));
     ui->stackedWidget->setCurrentIndex(0);
 
-    m_translator = nullptr;
+    m_qtTranslator = nullptr;
     m_appTranslator = nullptr;
     m_cmdutility = cmdutility;
     m_graphical = graphical;
@@ -1202,9 +1202,9 @@ void MainWindow::openMainSettingsDialog()
  */
 void MainWindow::changeLanguage(QString language)
 {
-    if ((m_translator != nullptr) && (m_appTranslator != nullptr))
+    if ((m_qtTranslator != nullptr) && (m_appTranslator != nullptr))
     {
-        PadderCommon::reloadTranslations(m_translator, m_appTranslator, language);
+        PadderCommon::reloadTranslations(m_qtTranslator, m_appTranslator, language);
     }
 }
 
@@ -1699,7 +1699,7 @@ void MainWindow::changeWindowStatus()
 
 bool MainWindow::getGraphicalStatus() { return m_graphical; }
 
-void MainWindow::setTranslator(QTranslator *translator) { m_translator = translator; }
+void MainWindow::setQtTranslator(QTranslator *translator) { m_qtTranslator = translator; }
 
 void MainWindow::setAppTranslator(QTranslator *translator) { m_appTranslator = translator; }
 
