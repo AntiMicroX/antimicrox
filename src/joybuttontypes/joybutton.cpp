@@ -3038,13 +3038,10 @@ void JoyButton::removeAssignedSlot(int index)
             slot->getMixSlots()->clear();
             delete slot->getMixSlots();
             slot->assignMixSlotsToNull();
-
-            getAssignedSlots()->removeAt(index);
-        } else
-        {
-            slot->deleteLater();
-            slot = nullptr;
         }
+
+        slot->deleteLater();
+        slot = nullptr;
 
         tempAssignLocker.unlock();
         buildActiveZoneSummaryString();
