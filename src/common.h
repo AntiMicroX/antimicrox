@@ -161,7 +161,7 @@ QStringList parseArgumentsString(const QString &tempString);
  * @param appTranslator Translator for AntiMicroX UI strings (antimicrox_<language>.qm)
  * @param language Language code
  */
-void reloadTranslations(QTranslator *qtTranslator, QTranslator *appTranslator, const QString &language);
+void reloadTranslations(QTranslator &qtTranslator, QTranslator &appTranslator, const QString &language);
 void lockInputDevices();
 void unlockInputDevices();
 

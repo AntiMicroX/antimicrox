@@ -37,7 +37,6 @@
 #include <QApplication>
 #include <QDebug>
 #include <QDir>
-#include <QLibraryInfo>
 #include <QLocalSocket>
 #include <QMap>
 #include <QMapIterator>
@@ -411,48 +410,16 @@ int main(int argc, char *argv[])
     }
 
     QTranslator qtTranslator;
+    QTranslator myappTranslator;
 
 #if defined(Q_OS_UNIX)
     // Ensure that the Wayland appId matches the .desktop file name
     QGuiApplication::setDesktopFileName("io.github.antimicrox.antimicrox");
 
     installSignalHandlers();
-
-    QString transPath = QLibraryInfo::path(QLibraryInfo::TranslationsPath);
-
-    bool qtTransLoaded = false;
-    if (QDir(transPath).entryInfoList(QDir::NoDotAndDotDot | QDir::AllEntries).count() == 0)
-    {
-        qtTransLoaded = qtTranslator.load(QString("qt_").append(targetLang), "/app/share/antimicrox/translations");
-    } else
-    {
-        qtTransLoaded = qtTranslator.load(QString("qt_").append(targetLang), transPath);
-    }
-
-    if (qtTransLoaded)
-    {
-        antimicrox.installTranslator(&qtTranslator);
-    }
 #endif
 
-    QTranslator myappTranslator;
-
-    bool appTransLoaded = false;
-    if (QDir("/app/share/antimicrox").entryInfoList(QDir::NoDotAndDotDot | QDir::AllEntries).count() > 0)
-    {
-        appTransLoaded =
-            myappTranslator.load(QString("antimicrox_").append(targetLang), "/app/share/antimicrox/translations");
-    } else
-    {
-        appTransLoaded =
-            myappTranslator.load(QString("antimicrox_").append(targetLang),
-                                 QApplication::applicationDirPath().append("/../share/antimicrox/translations"));
-    }
-
-    if (appTransLoaded)
-    {
-        antimicrox.installTranslator(&myappTranslator);
-    }
+    PadderCommon::reloadTranslations(qtTranslator, myappTranslator, targetLang);
 
     if (cmdutility.shouldListControllers())
     {

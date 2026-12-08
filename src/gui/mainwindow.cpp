@@ -1204,7 +1204,7 @@ void MainWindow::changeLanguage(QString language)
 {
     if ((m_qtTranslator != nullptr) && (m_appTranslator != nullptr))
     {
-        PadderCommon::reloadTranslations(m_qtTranslator, m_appTranslator, language);
+        PadderCommon::reloadTranslations(*m_qtTranslator, *m_appTranslator, language);
     }
 }
 
