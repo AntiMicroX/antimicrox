@@ -3291,7 +3291,7 @@ void JoyButton::releaseMoveSlots(QList<JoyButton::mouseCursorInfo> &cursorSpeeds
                                  QList<int> &indexesToRemove)
 {
     QListIterator<mouseCursorInfo> iter(cursorSpeeds);
-    int i = cursorSpeeds.length();
+    int i = 0;
 
     while (iter.hasNext())
     {
@@ -3302,6 +3302,7 @@ void JoyButton::releaseMoveSlots(QList<JoyButton::mouseCursorInfo> &cursorSpeeds
     }
 
     QListIterator<int> removeIter(indexesToRemove);
+    removeIter.toBack();
     while (removeIter.hasPrevious())
     {
         int index = removeIter.previous();
