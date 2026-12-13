@@ -62,7 +62,7 @@ sudo apt install g++ cmake extra-cmake-modules qt6-base-dev qt6-tools-dev-tools 
   <summary>Windows dependencies</summary>
 In case of Windows you need QT, SDL2 libraries, cmake and compiler (mingw for example).
 
-For setting up your environment you may use `msys2`. Alternatively, you may use `MSVC`.
+For setting up your environment you may use `msys2`. See [MSYS2/MinGW build](#msys2mingw-build) for the packages and CMake invocation used by CI. Alternatively, you may use `MSVC`.
 
 </details>
 
@@ -93,6 +93,32 @@ Run built binaries
 ```
 ./bin/antimicrox
 ```
+
+#### MSYS2/MinGW build
+
+1. Install [MSYS2](https://www.msys2.org/) and open the **MSYS2 MINGW64** terminal.
+2. Install the compiler, Ninja, CMake, and SDL2 packages used by the Windows CI job:
+
+   ```bash
+   pacman -S --needed \
+     mingw-w64-x86_64-toolchain \
+     mingw-w64-x86_64-ninja \
+     mingw-w64-x86_64-cmake \
+     mingw-w64-x86_64-SDL2
+   ```
+
+3. Install Qt 6 for MinGW 64-bit, including Qt Linguist Tools. Set `CMAKE_PREFIX_PATH` to the Qt CMake directory for your installation, for example `C:/Qt/6.10.0/mingw_64/lib/cmake`.
+4. Configure and build from the repository root:
+
+   ```bash
+   cmake -G Ninja \
+     -DCMAKE_BUILD_TYPE=Release \
+     -DCMAKE_PREFIX_PATH="C:/Qt/6.10.0/mingw_64/lib/cmake" \
+     -B build
+   cmake --build build --parallel
+   ```
+
+Adjust the Qt version and path to match the installed release. To build the Windows installer, continue with [Building Windows installer](#building-windows-installer).
 
 #### MSVC building tips
 
