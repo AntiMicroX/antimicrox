@@ -128,6 +128,9 @@ void ButtonEditDialog::checkForKeyboardWidgetFocus(QWidget *old, QWidget *now)
 
 ButtonEditDialog::~ButtonEditDialog()
 {
+    // Child dialogs are destroyed after ui and change the focus while they close
+    disconnect(qApp, &QApplication::focusChanged, this, &ButtonEditDialog::checkForKeyboardWidgetFocus);
+
     instance = nullptr;
 
     delete ui;
@@ -463,6 +466,8 @@ void ButtonEditDialog::processSlotAssignment(JoyButtonSlot *tempslot)
                                    tempslot->getSlotCodeAlias(), -1, tempslot->getSlotMode(), false, false, this);
             currentQuickDialog->show();
             connect(currentQuickDialog, &QuickSetDialog::finished, this, &ButtonEditDialog::nullifyDialogPointer);
+            // Closing makes it restore the joystick, which otherwise keeps ignoring its buttons
+            connect(this, &ButtonEditDialog::finished, currentQuickDialog, &QuickSetDialog::close);
         }
     }
 
