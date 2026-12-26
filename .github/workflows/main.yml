@@ -101,8 +101,8 @@ jobs:
             - name: Install sdl2 (msvc)
               if: startsWith(matrix.shell, 'cmd')
               run: |
-                curl -L -o SDL2-devel-2.32.10-VC.zip https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-devel-2.32.10-VC.zip
-                unzip SDL2-devel-2.32.10-VC.zip
+                curl -L --retry 3 -o SDL2-devel-2.32.10-VC.zip https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-devel-2.32.10-VC.zip
+                7z x SDL2-devel-2.32.10-VC.zip
                 mv "${{ github.workspace }}/SDL2-2.32.10" "${{ github.workspace }}/sdl2"
                 mklink /J "${{ github.workspace }}\sdl2\SDL2" "${{ github.workspace }}\sdl2\include"
               
