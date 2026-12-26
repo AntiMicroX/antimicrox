@@ -28,6 +28,8 @@
 #include "eventhandlerfactory.h"
 
 #include <QDebug>
+#include <QMutex>
+#include <QMutexLocker>
 // #include <QThread>
 #include <QSharedPointer>
 #include <QStringList>
@@ -657,6 +659,9 @@ void JoyButton::activateSlots()
 
 void JoyButton::activateMiniSlots(JoyButtonSlot *slot, JoyButtonSlot *mix)
 {
+    static QMutex miniSlotMutex;
+    QMutexLocker locker(&miniSlotMutex);
+
     int tempcode = slot->getSlotCode();
     JoyButtonSlot::JoySlotInputAction mode = slot->getSlotMode();
 
