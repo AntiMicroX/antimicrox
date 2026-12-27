@@ -27,7 +27,6 @@
 #include <QDeadlineTimer>
 #include <QQueue>
 #include <QReadWriteLock>
-#include <QRunnable>
 #include <QThread>
 #include <QTimer>
 
@@ -36,7 +35,6 @@ class SetJoystick;
 class QXmlStreamReader;
 class QXmlStreamWriter;
 // class QThread;
-class QThreadPool;
 
 /**
  * @brief Represents a single joystick button being part of a SetJoystick
@@ -277,8 +275,6 @@ class JoyButton : public QObject
     void vdpadPassEvent(bool pressed, bool ignoresets = false); // JoyButtonEvents class
 
     static bool hasFutureSpringEvents(QList<JoyButton *> *pendingMouseButtons);
-    static int timeBetweenMiniSlots;
-    static int allSlotTimeBetweenSlots;
 
     virtual double getCurrentSpringDeadCircle();
 
@@ -636,38 +632,9 @@ class JoyButton : public QObject
     QReadWriteLock activeZoneLock;
     QReadWriteLock assignmentsLock;
     QReadWriteLock activeZoneStringLock;
-    QThreadPool *threadPool;
 
     void addEachSlotToActives(JoyButtonSlot *slot, int &i, bool &delaySequence, bool &exit,
                               QListIterator<JoyButtonSlot *> *slotiter);
-};
-
-class MiniSlotRun : public QRunnable, public QObject
-{
-  public:
-    MiniSlotRun(JoyButtonSlot *slot, JoyButtonSlot *slotmini, JoyButton *btn, int milisec)
-        : QObject(btn)
-        , m_slot(slot)
-        , m_slotmini(slotmini)
-        , m_btn(btn)
-        , m_miliseconds(milisec)
-    {
-    }
-
-    ~MiniSlotRun() {}
-
-    void run()
-    {
-        this->thread()->wait(m_miliseconds);
-
-        m_btn->activateMiniSlots(m_slotmini, m_slot);
-    }
-
-  private:
-    JoyButtonSlot *m_slot;
-    JoyButtonSlot *m_slotmini;
-    JoyButton *m_btn;
-    int m_miliseconds;
 };
 
 #endif // JOYBUTTON_H
