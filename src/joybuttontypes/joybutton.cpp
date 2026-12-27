@@ -34,7 +34,6 @@
 #include <QXmlStreamReader>
 #include <QXmlStreamWriter>
 #include <QtConcurrent>
-#include <chrono>
 
 const JoyButton::JoyMouseCurve JoyButton::DEFAULTMOUSECURVE = JoyButton::EnhancedPrecisionCurve;
 const JoyButton::SetChangeCondition JoyButton::DEFAULTSETCONDITION = JoyButton::SetChangeDisabled;
@@ -58,12 +57,6 @@ QList<PadderCommon::springModeInfo> JoyButton::springYSpeeds;
 // Temporary test object to test old mouse time behavior.
 QElapsedTimer JoyButton::testOldMouseTime;
 
-// time when minislots next to each other in thread pool are waiting to execute function
-// at the same time
-int JoyButton::timeBetweenMiniSlots = 55;
-
-int JoyButton::allSlotTimeBetweenSlots = 0;
-
 // Helper object to have a single mouse event for all JoyButton
 // instances.
 JoyButtonMouseHelper JoyButton::mouseHelper;
@@ -78,8 +71,6 @@ JoyButton::JoyButton(int sdl_button_index, int originset, SetJoystick *parentSet
 {
     m_vdpad = nullptr;
     slotiter = nullptr;
-
-    threadPool = QThreadPool::globalInstance();
 
     turboTimer.setParent(this);
     pauseTimer.setParent(this);
@@ -122,8 +113,7 @@ JoyButton::JoyButton(int sdl_button_index, int originset, SetJoystick *parentSet
 }
 
 JoyButton::~JoyButton()
-{ // threadPool->clear();
-
+{
     reset();
     // resetPrivVars();
 }
@@ -575,11 +565,6 @@ void JoyButton::createDeskEvent()
 
 void JoyButton::activateSlots()
 {
-    bool countForAllTime = false;
-
-    if (allSlotTimeBetweenSlots == 0)
-        countForAllTime = true;
-
     if (slotiter != nullptr)
     {
         QWriteLocker tempLocker(&activeZoneLock);
@@ -599,42 +584,13 @@ void JoyButton::activateSlots()
 
                 if (slot->getMixSlots() != nullptr)
                 {
-                    QListIterator<JoyButtonSlot *> mini_it(*slot->getMixSlots());
-                    QListIterator<JoyButtonSlot *> *it(&mini_it);
-
-                    int countMinis = slot->getMixSlots()->count();
-                    int timeX = countMinis;
-
-                    std::chrono::time_point<std::chrono::high_resolution_clock> t1, t2;
-                    t1 = std::chrono::high_resolution_clock::now();
-
-                    while (it->hasNext())
+                    for (JoyButtonSlot *slotmini : *slot->getMixSlots())
                     {
-                        JoyButtonSlot *slotmini = it->next();
                         qDebug() << "Run activated mini slot - name - deviceCode - mode: " << slotmini->getSlotString()
                                  << " - " << slotmini->getSlotCode() << " - " << slotmini->getSlotMode();
 
-                        MiniSlotRun *minijob = new MiniSlotRun(slot, slotmini, this, timeBetweenMiniSlots * timeX);
-
-                        minijob->setAutoDelete(false);
-
-                        threadPool->start(minijob);
-
-                        timeX--;
-
-                        if (timeBetweenMiniSlots == 55)
-                        {
-                            t2 = std::chrono::high_resolution_clock::now();
-                            timeBetweenMiniSlots = std::chrono::duration_cast<std::chrono::milliseconds>(t2 - t1).count();
-                        }
+                        activateMiniSlots(slotmini, slot);
                     }
-
-                    if (countForAllTime)
-                    {
-                        allSlotTimeBetweenSlots += countMinis * timeBetweenMiniSlots;
-                    }
-
-                    threadPool->waitForDone();
 
                     i++;
                     if (!slotiter->hasNext())
