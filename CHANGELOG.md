@@ -1,5 +1,33 @@
 # Changelog
 
+## [3.7.0](https://github.com/AntiMicroX/antimicrox/tree/3.7.0) (2026-12-27)
+
+Minor release dropping Qt5 support, with many bug fixes (mainly in Auto Profile and macros), large code cleanup and translation updates.
+
+**Fixed bugs:**
+
+- Fix crash when removing a slot while editing a macro [#1218](https://github.com/AntiMicroX/antimicrox/issues/1218)
+- Fix crashes and random key order when activating key combinations (JoyMix), and turbo interval being overridden in Gradient and Pulse modes [pull 1444](https://github.com/AntiMicroX/antimicrox/pull/1444)
+- Fix mouse cursor speed entries not being cleaned up after releasing a mouse movement button [pull 1436](https://github.com/AntiMicroX/antimicrox/pull/1436)
+- Fix controller buttons being ignored and crash after closing keyboard dialog with Alt+C (by [serrebidev](https://github.com/serrebidev)) [pull 1440](https://github.com/AntiMicroX/antimicrox/pull/1440)
+- Fix Qt translations not being reloaded after changing language [pull 1432](https://github.com/AntiMicroX/antimicrox/pull/1432)
+- Fix device default auto profiles without an executable not being saved (by [cvas22](https://github.com/cvas22)) [#1249](https://github.com/AntiMicroX/antimicrox/issues/1249)
+- Fix Auto Profile dialog accepting an invalid form (by [cvas22](https://github.com/cvas22)) [pull 1390](https://github.com/AntiMicroX/antimicrox/pull/1390)
+- Fix controller-specific default auto profiles with empty profile path being dropped after restart [pull 1409](https://github.com/AntiMicroX/antimicrox/pull/1409)
+- Fix crashes and stale entries when editing auto profiles [pull 1408](https://github.com/AntiMicroX/antimicrox/pull/1408)
+- Fix Auto Profile accepting invalid profile and program paths [pull 1411](https://github.com/AntiMicroX/antimicrox/pull/1411)
+
+**Notable changes:**
+
+- Drop Qt5 support, Qt6 is required since now [#1416](https://github.com/AntiMicroX/antimicrox/issues/1416)
+- Create deb release for Ubuntu 26.04, drop deb release for Ubuntu 22.04
+- Update Windows and Linux SDL mappings
+- Remove large amounts of unused and dead code
+- Bump formatting to clang-format 22 and use local format script
+- Update CI actions and bump Windows CI runner to 2025 version
+- Devcontainer improvements (Qt6 GDB pretty-printers, documentation)
+- Update translations for: Japanese, Polish, Portuguese, Russian, Serbian, Ukrainian, Chinese (Simplified), Norwegian Bokmål, Finnish, Rusyn, Korean, Portuguese (Brazil), Swedish, Vietnamese, Turkish, Croatian, Persian, Catalan, Dutch, Indonesian, Tamil, Czech, Slovak, Danish, Hakka (Traditional), Chinese (Traditional), Romanian, Hungarian, Italian
+
 ## [3.6.2](https://github.com/AntiMicroX/antimicrox/tree/3.6.2) (2026-11-13)
 
 Patch release with bug fixes, code cleanup, and translation updates.
