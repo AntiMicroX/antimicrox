@@ -78,6 +78,8 @@ http://www.gnu.org/licenses/gpl.txt
 
 Just download `antimicrox-X.X.X-AMD64.exe` from [Release site](https://github.com/AntiMicroX/antimicrox/releases/latest) and install it.
 
+If AntiMicroX does not start when you sign in, see [Troubleshooting Windows startup](WINDOWS-STARTUP.md).
+
 ### Flatpak
 
 The flatpak version is distributed on Flathub, and runs on most major Linux distributions. See instructions here: [Flathub application page](https://flathub.org/apps/details/io.github.antimicrox.antimicrox)
