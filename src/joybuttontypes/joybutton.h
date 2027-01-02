@@ -262,6 +262,10 @@ class JoyButton : public QObject
     bool insertAssignedSlot(JoyButtonSlot *newSlot, int index, bool updateActiveString = true);
     bool containsJoyMixSlot();
 
+    bool canHandOverOutputs(JoyButton *destButton);
+    static void beginOutputHandover(const QList<JoyButton *> &buttons);
+    static void finishOutputHandover();
+
   protected:
     int getPreferredKeyPressTime(); // unsigned
 
@@ -289,6 +293,7 @@ class JoyButton : public QObject
     static QList<PadderCommon::springModeInfo> springYSpeeds;
     static QList<JoyButton *> pendingMouseButtons;
     static JoyButtonSlot *lastActiveKey; // JoyButtonSlots class
+    static QList<JoyButtonSlot *> handedOverOutputs;
     static JoyButtonMouseHelper mouseHelper;
 
     int m_index_sdl; // Used to denote the SDL index of the actual joypad button
@@ -509,6 +514,9 @@ class JoyButton : public QObject
 
     void releaseEachSlot(bool &changeRepeatState, int &references, int tempcode, JoyButtonSlot::JoySlotInputAction mode,
                          JoyButtonSlot *slot);
+    QList<JoyButtonSlot *> getPlainOutputSlots();
+    static bool isOutputHandedOver(JoyButtonSlot *slot);
+    static void sendOutputEvent(JoyButtonSlot *slot, bool pressed);
     void resetAllProperties();
     void resetPrivVars();
     void restartAllForSetChange();

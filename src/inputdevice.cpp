@@ -215,6 +215,10 @@ void InputDevice::setActiveSetNumber(int index)
             tempSet->getVDPad(i)->copyLastDistanceValues(dpad);
         }
 
+        // Outputs mapped identically to the same held controls in both sets
+        // have to stay pressed during the set change.
+        JoyButton::beginOutputHandover(old_set->getButtonsWithSameOutputs(tempSet));
+
         // Release all current pressed elements and change set number
         getJoystick_sets().value(active_set)->release();
         active_set = index;
@@ -557,6 +561,8 @@ void InputDevice::setActiveSetNumber(int index)
         activatePossibleDPadEvents();
         activatePossibleVDPadEvents();
         activatePossibleButtonEvents();
+
+        JoyButton::finishOutputHandover();
 
         // The set has changed; propagate to UI
         propogateSetChange(index);

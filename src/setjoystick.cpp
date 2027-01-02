@@ -22,6 +22,7 @@
 #include "inputdevice.h"
 #include "joybuttontypes/joybutton.h"
 #include "joybuttontypes/joycontrolstickbutton.h"
+#include "joybuttontypes/joycontrolstickmodifierbutton.h"
 #include "joybuttontypes/joysensorbutton.h"
 #include "joycontrolstick.h"
 #include "joydpad.h"
@@ -354,6 +355,74 @@ void SetJoystick::release()
         button->joyEvent(false, true);
         button->eventReset();
     }
+}
+
+/**
+ * @brief Find held buttons whose outputs are mapped identically in another set.
+ *     Sensors are skipped because their state is not replayed on a set change.
+ * @param destSet Set which is about to replace this one
+ * @returns Buttons of this set whose outputs can stay pressed during the change
+ */
+QList<JoyButton *> SetJoystick::getButtonsWithSameOutputs(SetJoystick *destSet)
+{
+    QList<JoyButton *> result;
+
+    auto check = [&result](JoyButton *button, JoyButton *destButton) {
+        if ((button != nullptr) && (destButton != nullptr) && button->canHandOverOutputs(destButton))
+            result.append(button);
+    };
+
+    auto checkDPad = [&check](JoyDPad *dpad, JoyDPad *destDPad) {
+        if ((destDPad == nullptr) || (dpad->getJoyMode() != destDPad->getJoyMode()) || (destDPad->getDPadDelay() != 0))
+            return;
+
+        for (auto iter = dpad->getJoyButtons()->cbegin(); iter != dpad->getJoyButtons()->cend(); ++iter)
+            check(iter.value(), destDPad->getJoyButton(iter.key()));
+    };
+
+    for (auto iter = m_buttons.cbegin(); iter != m_buttons.cend(); ++iter)
+        check(iter.value(), destSet->getJoyButton(iter.key()));
+
+    for (auto iter = axes.cbegin(); iter != axes.cend(); ++iter)
+    {
+        JoyAxis *axis = iter.value();
+        JoyAxis *destAxis = destSet->getJoyAxis(iter.key());
+
+        if ((destAxis == nullptr) || destAxis->isPartControlStick())
+            continue;
+
+        JoyAxisButton *destButton = destAxis->getAxisButtonByValue(axis->getCurrentRawValue());
+        check((destButton == destAxis->getPAxisButton()) ? axis->getPAxisButton() : axis->getNAxisButton(), destButton);
+    }
+
+    for (auto iter = hats.cbegin(); iter != hats.cend(); ++iter)
+        checkDPad(iter.value(), destSet->getJoyDPad(iter.key()));
+
+    for (auto iter = vdpads.cbegin(); iter != vdpads.cend(); ++iter)
+        checkDPad(iter.value(), destSet->getVDPad(iter.key()));
+
+    for (auto iter = sticks.cbegin(); iter != sticks.cend(); ++iter)
+    {
+        JoyControlStick *stick = iter.value();
+        JoyControlStick *destStick = destSet->getJoyStick(iter.key());
+
+        // The same stick position has to activate the same buttons immediately.
+        if ((destStick == nullptr) || (stick->getJoyMode() != destStick->getJoyMode()) ||
+            (stick->getDeadZone() != destStick->getDeadZone()) ||
+            (stick->getDiagonalRange() != destStick->getDiagonalRange()) ||
+            !qFuzzyCompare(1.0 + stick->getCircleAdjust(), 1.0 + destStick->getCircleAdjust()) ||
+            (destStick->getStickDelay() != 0))
+            continue;
+
+        for (auto button = stick->getButtons()->cbegin(); button != stick->getButtons()->cend(); ++button)
+            check(button.value(), destStick->getDirectionButton(button.key()));
+
+        if ((stick->getModifierZone() == destStick->getModifierZone()) &&
+            (stick->getModifierZoneInverted() == destStick->getModifierZoneInverted()))
+            check(stick->getModifierButton(), destStick->getModifierButton());
+    }
+
+    return result;
 }
 
 /**

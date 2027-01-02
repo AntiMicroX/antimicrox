@@ -35,6 +35,9 @@
 #include <QXmlStreamWriter>
 #include <QtConcurrent>
 
+#include <algorithm>
+#include <utility>
+
 const JoyButton::JoyMouseCurve JoyButton::DEFAULTMOUSECURVE = JoyButton::EnhancedPrecisionCurve;
 const JoyButton::SetChangeCondition JoyButton::DEFAULTSETCONDITION = JoyButton::SetChangeDisabled;
 const JoyButton::JoyMouseMovementMode JoyButton::DEFAULTMOUSEMODE = JoyButton::MouseCursor;
@@ -42,6 +45,9 @@ const JoyButton::TurboMode JoyButton::DEFAULTTURBOMODE = JoyButton::NormalTurbo;
 const JoyButton::JoyExtraAccelerationCurve JoyButton::DEFAULTEXTRAACCELCURVE = JoyButton::LinearAccelCurve;
 
 JoyButtonSlot *JoyButton::lastActiveKey = nullptr;
+
+// Copies of the slots whose outputs stay pressed during a set change.
+QList<JoyButtonSlot *> JoyButton::handedOverOutputs;
 
 // Keep track of active Mouse Speed Mod slots.
 QList<JoyButtonSlot *> JoyButton::mouseSpeedModList;
@@ -618,7 +624,7 @@ void JoyButton::activateMiniSlots(JoyButtonSlot *slot, JoyButtonSlot *mix)
 
     if (mode == JoyButtonSlot::JoyKeyboard)
     {
-        sendKeybEvent(slot, true);
+        sendOutputEvent(slot, true);
 
         getActiveSlotsLocal().append(slot);
         int oldvalue = GlobalVariables::JoyButton::JoyButton::activeKeys.value(tempcode, 0) + 1;
@@ -651,7 +657,7 @@ void JoyButton::addEachSlotToActives(JoyButtonSlot *slot, int &i, bool &delaySeq
 
         qDebug() << i << ": It's a JoyKeyboard with code: " << tempcode << " and name: " << slot->getSlotString();
 
-        sendevent(slot, true);
+        sendOutputEvent(slot, true);
 
         getActiveSlotsLocal().append(slot);
         int oldvalue = GlobalVariables::JoyButton::JoyButton::activeKeys.value(tempcode, 0) + 1;
@@ -696,7 +702,7 @@ void JoyButton::addEachSlotToActives(JoyButtonSlot *slot, int &i, bool &delaySeq
             currentWheelHorizontalEvent = nullptr;
         } else
         {
-            sendevent(slot, true);
+            sendOutputEvent(slot, true);
             getActiveSlotsLocal().append(slot);
             int oldvalue = GlobalVariables::JoyButton::JoyButton::activeMouseButtons.value(tempcode, 0) + 1;
             GlobalVariables::JoyButton::JoyButton::activeMouseButtons.insert(tempcode, oldvalue);
@@ -3209,12 +3215,141 @@ void JoyButton::countActiveSlots(int tempcode, int &references, JoyButtonSlot *s
 
     if (references <= 0)
     {
-        sendevent(slot, false);
+        sendOutputEvent(slot, false);
         activeSlotsHash.remove(tempcode);
     } else
     {
         activeSlotsHash.insert(tempcode, references);
     }
+}
+
+/**
+ * @brief Get the outputs of this button if pressing it does nothing except hold
+ *     keyboard keys and mouse buttons until it is released.
+ * @returns Key and mouse button slots in order of activation. Empty if any other
+ *     kind of slot (wheel, movement, pause, hold, cycle, release...) is assigned.
+ */
+QList<JoyButtonSlot *> JoyButton::getPlainOutputSlots()
+{
+    QReadLocker locker(&assignmentsLock);
+    QList<JoyButtonSlot *> outputs;
+
+    for (JoyButtonSlot *slot : std::as_const(assignments))
+    {
+        const JoyButtonSlot::JoySlotInputAction mode = slot->getSlotMode();
+
+        if (mode == JoyButtonSlot::JoyMix)
+        {
+            for (JoyButtonSlot *minislot : std::as_const(*slot->getMixSlots()))
+            {
+                if (minislot->getSlotMode() != JoyButtonSlot::JoyKeyboard)
+                    return {};
+
+                outputs.append(minislot);
+            }
+        } else if ((mode == JoyButtonSlot::JoyKeyboard) ||
+                   ((mode == JoyButtonSlot::JoyMouseButton) &&
+                    ((slot->getSlotCode() < static_cast<int>(JoyButtonSlot::MouseWheelUp)) ||
+                     (slot->getSlotCode() > static_cast<int>(JoyButtonSlot::MouseWheelRight)))))
+        {
+            outputs.append(slot);
+        } else
+        {
+            return {};
+        }
+    }
+
+    return outputs;
+}
+
+/**
+ * @brief Check if the outputs held by this button can stay pressed when the
+ *     same physical control gets handled by a button from another set.
+ * @param destButton Button assigned to the same control in the new set
+ * @returns True if both buttons hold identical outputs, false otherwise
+ */
+bool JoyButton::canHandOverOutputs(JoyButton *destButton)
+{
+    if (!isButtonPressed || activeSlots.isEmpty())
+        return false;
+
+    for (JoyButton *button : {this, destButton})
+    {
+        if (button->m_toggle || button->m_useTurbo || button->ignoreEvents || button->isPartVDPad())
+            return false;
+    }
+
+    // Such a button changes the set again instead of activating its slots.
+    if (destButton->setSelectionCondition == SetChangeWhileHeld)
+        return false;
+
+    const QList<JoyButtonSlot *> outputs = getPlainOutputSlots();
+    const QList<JoyButtonSlot *> destOutputs = destButton->getPlainOutputSlots();
+
+    if (outputs != activeSlots)
+        return false;
+
+    return std::equal(outputs.cbegin(), outputs.cend(), destOutputs.cbegin(), destOutputs.cend(),
+                      [](const JoyButtonSlot *slot, const JoyButtonSlot *destSlot) {
+                          return (slot->getSlotMode() == destSlot->getSlotMode()) &&
+                                 (slot->getSlotCode() == destSlot->getSlotCode()) &&
+                                 (slot->getSlotCodeAlias() == destSlot->getSlotCodeAlias());
+                      });
+}
+
+/**
+ * @brief Keep the outputs held by the given buttons pressed until
+ *     finishOutputHandover is called. Reference counting is not affected.
+ */
+void JoyButton::beginOutputHandover(const QList<JoyButton *> &buttons)
+{
+    for (JoyButton *button : buttons)
+    {
+        for (JoyButtonSlot *slot : std::as_const(button->activeSlots))
+        {
+            if (!isOutputHandedOver(slot))
+                handedOverOutputs.append(new JoyButtonSlot(slot));
+        }
+    }
+}
+
+/**
+ * @brief Resume normal output events and release every kept output which has
+ *     not been taken over by any button in the meantime.
+ */
+void JoyButton::finishOutputHandover()
+{
+    const QList<JoyButtonSlot *> outputs = handedOverOutputs;
+    handedOverOutputs.clear();
+
+    for (JoyButtonSlot *slot : outputs)
+    {
+        const QHash<int, int> &references = (slot->getSlotMode() == JoyButtonSlot::JoyKeyboard)
+                                                ? GlobalVariables::JoyButton::activeKeys
+                                                : GlobalVariables::JoyButton::activeMouseButtons;
+
+        if (references.value(slot->getSlotCode(), 0) <= 0)
+            sendevent(slot, false);
+    }
+
+    qDeleteAll(outputs);
+}
+
+bool JoyButton::isOutputHandedOver(JoyButtonSlot *slot)
+{
+    return std::any_of(handedOverOutputs.cbegin(), handedOverOutputs.cend(), [slot](const JoyButtonSlot *output) {
+        return (output->getSlotMode() == slot->getSlotMode()) && (output->getSlotCode() == slot->getSlotCode());
+    });
+}
+
+/**
+ * @brief Send a key or mouse button event unless the output is being handed over
+ *     between sets and therefore has to stay pressed.
+ */
+void JoyButton::sendOutputEvent(JoyButtonSlot *slot, bool pressed)
+{
+    if (!isOutputHandedOver(slot))
+        sendevent(slot, pressed);
 }
 
 void JoyButton::setSpringDeadCircle(double &springDeadCircle, int mouseDirection)
