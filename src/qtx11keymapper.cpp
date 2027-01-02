@@ -132,6 +132,15 @@ void QtX11KeyMapper::populateCharKeyInformation()
 {
     virtkeyToCharKeyInfo.clear();
     Display *display = X11Extras::getInstance()->display();
+
+    // Static Qt/X keysym hashes do not need a server. The character map does,
+    // and XkbKeycodeToKeysym dereferences Display.
+    if (display == nullptr)
+    {
+        qWarning() << "No X11 display available. Skipping X11 character key mapping.";
+        return;
+    }
+
     int total = 0;
 
     for (int i = 8; i <= 255; i++)

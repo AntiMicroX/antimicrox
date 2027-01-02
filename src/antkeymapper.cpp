@@ -24,6 +24,10 @@
 #include <QStringList>
 #include <QtGlobal>
 
+#if defined(Q_OS_UNIX) && defined(WITH_XTEST)
+    #include "x11extras.h"
+#endif
+
 AntKeyMapper *AntKeyMapper::_instance = nullptr;
 
 static QStringList buildEventGeneratorList()
@@ -45,15 +49,14 @@ static QStringList buildEventGeneratorList()
 
 AntKeyMapper::AntKeyMapper(const QString &handler, QObject *parent)
     : QObject(parent)
+    , internalMapper(nullptr)
+    , nativeKeyMapper(nullptr)
 {
-    internalMapper = nullptr;
-
 #if defined(Q_OS_UNIX)
     #ifdef WITH_XTEST
     if (handler == "xtest")
     {
         internalMapper = new QtX11KeyMapper(this);
-        nativeKeyMapper = nullptr;
     }
     #endif
 
@@ -62,9 +65,16 @@ AntKeyMapper::AntKeyMapper(const QString &handler, QObject *parent)
     {
         internalMapper = new QtUInputKeyMapper(this);
         #ifdef WITH_XTEST
-        nativeKeyMapper = new QtX11KeyMapper(this);
-        #else
-        nativeKeyMapper = nullptr;
+        // QtX11KeyMapper queries the live X keymap. XOpenDisplay(nullptr) is NULL
+        // when DISPLAY is unset, and XkbKeycodeToKeysym crashes on that pointer.
+        // uinput already has its own key map, so skip the native mapper.
+        if (X11Extras::getInstance()->display() != nullptr)
+        {
+            nativeKeyMapper = new QtX11KeyMapper(this);
+        } else
+        {
+            qWarning() << "No X11 display available. uinput will run without the native X11 key mapper.";
+        }
         #endif
     }
     #endif
