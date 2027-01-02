@@ -104,9 +104,18 @@ bool SimpleKeyGrabberButton::eventFilter(QObject *obj, QEvent *event)
         {
             QtKeyMapperBase *x11KeyMapper =
                 AntKeyMapper::getInstance()->getNativeKeyMapper(); // Find Qt Key corresponding to X11 KeySym.
-            checkalias = x11KeyMapper->returnQtKey(finalvirtual);
-            finalvirtual = AntKeyMapper::getInstance()->returnVirtualKey(
-                checkalias); // Find corresponding Linux input key for the Qt key.
+
+            if (x11KeyMapper != nullptr)
+            {
+                checkalias = x11KeyMapper->returnQtKey(finalvirtual);
+                finalvirtual = AntKeyMapper::getInstance()->returnVirtualKey(
+                    checkalias); // Find corresponding Linux input key for the Qt key.
+            } else
+            {
+                // No X11 display, so there is no keysym to translate. Use the Qt key directly.
+                finalvirtual = AntKeyMapper::getInstance()->returnVirtualKey(keyEve->key());
+                checkalias = AntKeyMapper::getInstance()->returnQtKey(finalvirtual);
+            }
         } else
     #endif
 

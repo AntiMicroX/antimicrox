@@ -22,6 +22,8 @@
 #include "globalvariables.h"
 #include "joybuttonslot.h"
 
+#include <QDebug>
+
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
 #include <X11/extensions/XTest.h>
@@ -39,10 +41,14 @@ bool XTestEventHandler::init()
 {
     X11Extras *instance = X11Extras::getInstance();
 
-    if (instance != nullptr)
+    // Every XTest call needs a live X server connection.
+    if (instance == nullptr || instance->display() == nullptr)
     {
-        instance->x11ResetMouseAccelerationChange(GlobalVariables::X11Extras::xtestMouseDeviceName);
+        qWarning() << "No X11 display available. XTest event handler cannot be used.";
+        return false;
     }
+
+    instance->x11ResetMouseAccelerationChange(GlobalVariables::X11Extras::xtestMouseDeviceName);
 
     return true;
 }

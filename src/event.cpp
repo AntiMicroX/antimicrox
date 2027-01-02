@@ -619,6 +619,11 @@ int X11KeyCodeToX11KeySym(int keycode)
 #else
     #ifdef WITH_X11
     Display *display = X11Extras::getInstance()->display();
+
+    // XkbKeycodeToKeysym dereferences Display, which is NULL without an X server.
+    if (display == nullptr)
+        return 0;
+
     unsigned int tempcode = XkbKeycodeToKeysym(display, keycode, 0, 0);
     return tempcode;
     #else
